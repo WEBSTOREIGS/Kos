@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IKIY CENTRAL PLATFORM REMOTE</title>
+    <style>
+        :root { --bg: #070a13; --card: #111827; --accent: #00ff66; --text: #f3f4f6; --blue: #3b82f6; }
+        body { font-family: 'Arial', sans-serif; background: var(--bg); color: var(--text); padding: 15px; margin: 0; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: var(--card); border: 1px solid #1f2937; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        h1 { color: var(--accent); font-size: 24px; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+        h2 { font-size: 16px; margin-top: 0; color: #fff; border-left: 4px solid var(--accent); padding-left: 8px; }
+        input, textarea, select { width: 100%; padding: 12px; margin: 8px 0; background: #030712; border: 1px solid #374151; color: #fff; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: var(--accent); border: none; color: #000; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 14px; transition: 0.2s; }
+        button:hover { opacity: 0.8; }
+        .badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-weight: bold; font-size: 11px; margin: 10px 0; text-transform: uppercase; background: #f59e0b; color: black; }
+        .code-box { font-size: 32px; font-weight: bold; color: var(--blue); letter-spacing: 5px; padding: 10px; background: #000; border: 2px dashed #3b82f6; border-radius: 6px; display: inline-block; margin: 10px 0; }
+        .chat-item { background: #030712; padding: 10px; border-radius: 6px; margin-bottom: 6px; border-left: 3px solid var(--accent); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🕹️ IKIY AI REMOTE CONTROLLER</h1>
+
+    <!-- 🔑 KONFIGURASI LINK SINKRONISASI -->
+    <div class="card">
+        <h2>🔗 1. KONFIGURASI ALAMAT SERVER</h2>
+        <p style="font-size: 12px; color: #9ca3af; margin: 0;">Masukkan Direct URL Hugging Face Space kamu:</p>
+        <input type="text" id="hfUrlInput" placeholder="Contoh: https://ikiyxsd-ikiusddd.hf.space">
+        <button onclick="simpanServerLink()" style="background: var(--blue); color: white;">SINKRONISASIKAN SEKARANG</button>
+    </div>
+
+    <!-- 🔌 PAIRING CODE AREA -->
+    <div class="card" style="text-align: center;">
+        <h2>🔌 2. LINK WHATSAPP SENDER VIA KODE</h2>
+        <div id="statusBadge" class="badge">Menunggu Konfigurasi URL...</div>
+        
+        <div id="inputPhoneArea" style="display:none;">
+            <input type="text" id="phoneNum" placeholder="Masukkan Nomor WA (Contoh: 628123456)">
+            <button onclick="mintaKode()">GENERATE KODE PAIRING 8 DIGIT</button>
+        </div>
+
+        <div id="codeArea" style="display: none;">
+            <p style="font-size: 12px;">Masukkan kode berikut pada WhatsApp di HP kamu:</p>
+            <div id="codeLabel" class="code-box">--------</div>
+        </div>
+
+        <div id="onlineArea" style="display: none; color: var(--accent); font-weight: bold;">
+            🟢 BOT SENDER AKTIF & ENKRIPSI AKSES 109 ONLINE
+        </div>
+    </div>
+
+    <!-- 👑 ADMIN CONTROL PANEL -->
+    <div class="card">
+        <h2>👑 3. PANEL ADMIN REMOTE</h2>
+        <input type="text" id="targetNo" placeholder="Nomor WhatsApp Target (Contoh: 62852xxx)">
+        <select id="sendMode">
+            <option value="SEND_DIRECT">Kirim Pesan Manual Langsung</option>
+            <option value="SEND_AI">Kirim Perintah Lewat Otak AI</option>
+        </select>
+        <textarea id="adminMsg" rows="3" placeholder="Isi pesan atau instruksi AI"></textarea>
+        <button onclick="tembakTarget()">🚀 EKSEKUSI & TEMBAK TARGET</button>
+    </div>
+</div>
+
+<script>
+    let SERVER_URL = localStorage.getItem("saved_hf_url") || "";
+    document.getElementById("hfUrlInput").value = SERVER_URL;
+
+    function simpanServerLink() {
+        let url = document.getElementById("hfUrlInput").value.trim();
+        if(url.endsWith("/")) url = url.slice(0, -1);
+        localStorage.setItem("saved_hf_url", url);
+        SERVER_URL = url;
+        alert("Server Berhasil Disinkronkan!");
+    }
+
+    async function cekStatus() {
+        if(!SERVER_URL) return;
+        try {
+            let res = await fetch(`${SERVER_URL}/api/status`);
+            let data = await res.json();
+            document.getElementById("statusBadge").innerText = data.status;
+            if(data.status === "MENUNGGU_NOMOR_HP") {
+                document.getElementById("inputPhoneArea").style.display = "block";
+                document.getElementById("codeArea").style.display = "none";
+                document.getElementById("onlineArea").style.display = "none";
+            } else if(data.status === "MASUKKAN_KODE") {
+                document.getElementById("inputPhoneArea").style.display = "none";
+                document.getElementById("codeArea").style.display = "block";
+                document.getElementById("codeLabel").innerText = data.code;
+            } else if(data.status === "TERHUBUNG") {
+                document.getElementById("onlineArea").style.display = "block";
+                document.getElementById("codeArea").style.display = "none";
+            }
+        } catch(e){}
+    }
+
+    async function mintaKode() {
+        let p = document.getElementById("phoneNum").value;
+        if(!p) return alert("Isi nomor HP!");
+        let fd = new FormData();
+        fd.append("phone", p);
+        await fetch(`${SERVER_URL}/api/request-code`, { method: "POST", body: fd });
+    }
+
+    async function tembakTarget() {
+        let to = document.getElementById("targetNo").value;
+        let mode = document.getElementById("sendMode").value;
+        let msg = document.getElementById("adminMsg").value;
+        if(!to || !msg) return alert("Lengkapi data target!");
+        let fd = new FormData();
+        fd.append("to", to);
+        fd.append("mode", mode);
+        fd.append("msg", msg);
+        await fetch(`${SERVER_URL}/api/send-admin`, { method: "POST", body: fd });
+        alert("Pesan masuk antrean!");
+    }
+
+    setInterval(cekStatus, 3000);
+</script>
+</body>
+</html>
